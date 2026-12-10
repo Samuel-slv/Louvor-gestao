@@ -1,32 +1,27 @@
-# Gestão de Escalas de Louvor
+# Manual de Treinamento — Sistema de Gestão de Escalas do Louvor
 
-Aplicação web em Next.js + Tailwind CSS + Supabase, preparada para desenvolvimento local e futura publicação na Vercel.
+Este guia foi criado para que qualquer líder, secretário ou integrante do ministério consiga operar o sistema sem depender de conhecimento técnico.
 
-## Requisitos
-- Node.js 20.9 ou superior
-- npm
-- Conta gratuita no Supabase (quando formos conectar o banco)
+---
 
-## Rodar localmente
-1. Extraia o ZIP.
-2. Abra a pasta no VS Code.
-3. No terminal, execute `npm install`.
-4. Copie `.env.example` para `.env.local`.
-5. Quando criar o projeto Supabase, preencha `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
-6. Execute `npm run dev` e abra http://localhost:3000.
+## Ordem Recomendada de Leitura (Treinamento)
 
-A página inicial pode ser visualizada mesmo antes de conectar o Supabase; as telas de dados ainda são apenas a estrutura inicial.
+| Aula | Arquivo | O que você vai aprender |
+| :--- | :--- | :--- |
+| **01** | [Visão Geral e Acesso](docs/01-visao-geral-e-acesso.md) | Como entrar no sistema, navegar no menu lateral e entender a área pública vs. área da liderança. |
+| **02** | [Configurações e Cadastros Base](docs/02-configuracoes-e-cadastros-base.md) | O que preencher antes de tudo: nome do ministério, grupos de louvor e instrumentos. |
+| **03** | [Integrantes e Indisponibilidades](docs/03-integrantes-e-indisponibilidades.md) | Cadastrar músicos/cantores e bloquear datas em que alguém não pode tocar. |
+| **04** | [Repertório de Hinos](docs/04-repertorio-de-hinos.md) | Cadastrar hinos com número e tom para reutilizar nas escalas. |
+| **05** | [Calendário e Geração Automática](docs/05-calendario-e-geracao-automatica.md) | Criar os cultos fixos e gerar as escalas do mês inteiro automaticamente. |
+| **06** | [Edição, Publicação e WhatsApp](docs/06-edicao-e-publicacao-de-escalas.md) | Revisar rascunhos, escolher hinos, liberar para a igreja e copiar pronto para o WhatsApp. |
+| **07** | [Substituições e Cancelamentos](docs/07-substituicoes-e-cancelamentos.md) | Resolver faltas de última hora e cancelar ou restaurar um culto específico. |
+| **08** | [Usuários, Permissões e Histórico](docs/08-usuarios-permissoes-e-auditoria.md) | Dar acesso a outros líderes e auditar quem alterou cada escala. |
 
-## Segurança
-- Não envie `.env.local` para o GitHub.
-- Nunca exponha a chave `service_role` no navegador.
-- A proteção de rotas administrativas e as políticas RLS precisam estar configuradas antes de usar dados reais.
-- Não use este esqueleto em produção antes de concluir autenticação, autorização e testes.
+---
 
-## Próximas etapas
-1. Criar o projeto Supabase e aplicar `supabase/schema.sql`.
-2. Implementar login e papéis (administrador, líder e membro).
-3. Construir cadastros com operações reais no banco.
-4. Implementar regras e gerador de escalas.
-5. Criar fluxo de revisão/publicação e histórico.
-6. Configurar backups e publicar na Vercel.
+## Resumo de 1 Minuto: Como funciona no dia a dia?
+
+1. **Cadastro único (feita uma vez):** cadastre os **Grupos**, os **Integrantes** (com seus instrumentos) e os **Hinos**.
+2. **Todo mês:** abra **Calendário de Cultos** para criar as datas do mês e depois clique em **Gerar Escalas Automáticas**.
+3. **Revisão:** abra **Ver e Editar Escalas**, confira quem ficou em cada culto, adicione os hinos e clique em **Publicar**.
+4. **Divulgação:** envie o link `/escalas` no grupo da equipe (ninguém precisa de senha para ver) ou clique em **Copiar p/ WhatsApp**.
