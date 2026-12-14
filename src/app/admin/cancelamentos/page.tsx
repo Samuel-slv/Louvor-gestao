@@ -1,6 +1,6 @@
 import { requireStaff } from "@/lib/auth/server";
 import { createClient } from "@/lib/supabase/server";
-import { toIsoDateUTC } from "@/lib/calendar/recurrence";
+import { todayIsoBR } from "@/lib/calendar/recurrence";
 import {
   CancelamentosClient,
   type ServiceSummaryItem
@@ -10,10 +10,7 @@ export default async function CancelamentosPage() {
   const auth = await requireStaff("manage_cancellations");
   const supabase = await createClient();
 
-  const now = new Date();
-  const todayIso = toIsoDateUTC(
-    new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
-  );
+  const todayIso = todayIsoBR();
 
   const [activeRes, cancelledRes] = await Promise.all([
     supabase

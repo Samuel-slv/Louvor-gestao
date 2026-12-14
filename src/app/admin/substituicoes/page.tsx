@@ -1,6 +1,6 @@
 import { requireStaff } from "@/lib/auth/server";
 import { createClient } from "@/lib/supabase/server";
-import { toIsoDateUTC } from "@/lib/calendar/recurrence";
+import { todayIsoBR } from "@/lib/calendar/recurrence";
 import {
   SubstitutionsClient,
   type UpcomingServiceOption,
@@ -18,10 +18,7 @@ export default async function SubstitutionsPage({
   const params = await searchParams;
   const supabase = await createClient();
 
-  const now = new Date();
-  const todayIso = toIsoDateUTC(
-    new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
-  );
+  const todayIso = todayIsoBR();
 
   const [servicesRes, membersRes, memberFuncsRes, functionsRes, unavailRes, historyRes] =
     await Promise.all([

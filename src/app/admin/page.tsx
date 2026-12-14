@@ -17,12 +17,7 @@ import {
 } from "lucide-react";
 import { requireStaff } from "@/lib/auth/server";
 import { createClient } from "@/lib/supabase/server";
-import {
-  formatDateBR,
-  getWeekdayNameFromIso,
-  normalizeTimeHHMM,
-  toIsoDateUTC
-} from "@/lib/calendar/recurrence";
+import { formatDateBR, getWeekdayNameFromIso, normalizeTimeHHMM, todayIsoBR } from "@/lib/calendar/recurrence";
 
 export const dynamic = "force-dynamic";
 
@@ -30,10 +25,7 @@ export default async function AdminDashboardPage() {
   await requireStaff();
   const supabase = await createClient();
 
-  const now = new Date();
-  const todayIso = toIsoDateUTC(
-    new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
-  );
+  const todayIso = todayIsoBR();
 
   const [
     servicesRes,

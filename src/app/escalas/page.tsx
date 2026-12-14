@@ -1,5 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
-import { toIsoDateUTC } from "@/lib/calendar/recurrence";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { todayIsoBR } from "@/lib/calendar/recurrence";
 import {
   PublicSchedulesClient,
   type PublicServiceItem
@@ -8,12 +8,15 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function PublicSchedulesPage() {
-  const supabase = await createClient();
-
-  const now = new Date();
-  const todayIso = toIsoDateUTC(
-    new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
+  // Sempre consulta como VISITANTE (sem login): mostra exatamente o que a igreja vê
+  // e só recebe os campos liberados ao público (nome dos integrantes, sem contatos).
+  const supabase = createSupabaseClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } }
   );
+
+  const todayIso = todayIsoBR();
 
   const [upcomingRes, pastRes, membersRes, groupsRes, settingsRes] =
     await Promise.all([

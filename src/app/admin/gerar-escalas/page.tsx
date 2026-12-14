@@ -1,6 +1,7 @@
 import { requireStaff } from "@/lib/auth/server";
 import { createClient } from "@/lib/supabase/server";
 import { GenerateSchedulesClient } from "./GenerateSchedulesClient";
+import { todayIsoBR } from "@/lib/calendar/recurrence";
 
 // Gerar 6 meses grava muitos cultos de uma vez: dá mais tempo ao servidor da Vercel.
 export const maxDuration = 60;
@@ -33,11 +34,7 @@ export default async function GenerateSchedulesPage() {
   const defaultAllowLoan = settingsMap.get("allow_cross_group_loan") !== false;
   const defaultPreventConflicts = settingsMap.get("prevent_time_conflicts") !== false;
 
-  const now = new Date();
-  const initialMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(
-    2,
-    "0"
-  )}`;
+  const initialMonth = todayIsoBR().slice(0, 7);
 
   return (
     <GenerateSchedulesClient

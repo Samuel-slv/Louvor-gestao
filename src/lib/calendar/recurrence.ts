@@ -57,6 +57,16 @@ export function parseIsoDateUTC(isoDate: string): Date {
   return new Date(Date.UTC(y, (m || 1) - 1, d || 1));
 }
 
+/** Data de HOJE no horário de Brasília (AAAA-MM-DD), não importa o fuso do servidor. */
+export function todayIsoBR(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(new Date());
+}
+
 export function toIsoDateUTC(date: Date): string {
   const y = date.getUTCFullYear();
   const m = String(date.getUTCMonth() + 1).padStart(2, "0");

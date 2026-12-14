@@ -1,6 +1,6 @@
 import { requireStaff } from "@/lib/auth/server";
 import { createClient } from "@/lib/supabase/server";
-import { toIsoDateUTC } from "@/lib/calendar/recurrence";
+import { toIsoDateUTC, todayIsoBR } from "@/lib/calendar/recurrence";
 import {
   CalendarClient,
   type RecurrenceRuleRow,
@@ -109,13 +109,9 @@ export default async function AdminCalendarPage() {
     };
   });
 
-  const now = new Date();
-  const todayIso = toIsoDateUTC(
-    new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
-  );
-  const endOfMonthIso = toIsoDateUTC(
-    new Date(Date.UTC(now.getFullYear(), now.getMonth() + 1, 0))
-  );
+  const todayIso = todayIsoBR();
+  const [todayYear, todayMonth] = todayIso.split("-").map(Number);
+  const endOfMonthIso = toIsoDateUTC(new Date(Date.UTC(todayYear, todayMonth, 0)));
 
   return (
     <CalendarClient

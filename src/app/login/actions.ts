@@ -54,6 +54,10 @@ function sanitizeNextPath(rawNext: string | null): string | null {
 }
 
 async function getAppOrigin(): Promise<string> {
+  // Endereço fixo do site (Vercel): impede que o link do e-mail aponte para outro domínio
+  const fixed = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
+  if (fixed) return fixed;
+
   const headersList = await headers();
   const host = headersList.get("x-forwarded-host") || headersList.get("host");
   const proto = headersList.get("x-forwarded-proto") || "http";
