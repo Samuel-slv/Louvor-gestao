@@ -99,7 +99,7 @@ export async function loginAction(
     registerFailedAttempt(email);
     if (error?.message?.toLowerCase().includes("email not confirmed")) {
       return {
-        error: "Seu e-mail ainda não foi confirmado no Supabase. Desative 'Confirm email' em Authentication > Providers > Email."
+        error: "Seu e-mail ainda não foi confirmado. Abra o link de confirmação que enviamos para sua caixa de entrada (confira também o spam)."
       };
     }
     return { error: "E-mail ou senha inválidos." };
@@ -162,8 +162,7 @@ export async function registerAuthorizedAction(
     password,
     options: {
       data: {
-        full_name: fullName,
-        role_id: authorized.role ?? "admin"
+        full_name: fullName
       }
     }
   });

@@ -14,7 +14,7 @@ export default async function HomePage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-gradient-to-br from-[#0f172a] via-[#1e1b4b] to-[#0f172a] text-white">
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-5">
+      <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-5 sm:px-6">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500 text-white shadow-md">
             <Music2 size={20} />
@@ -32,11 +32,11 @@ export default async function HomePage() {
           className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-white hover:bg-white/20"
         >
           <Lock size={14} />
-          Acesso da Liderança
+          <span className="hidden sm:inline">Acesso da </span>Liderança
         </Link>
       </header>
 
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-6 py-10">
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 py-8 sm:px-6 sm:py-10">
         <div className="max-w-2xl">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/20 px-3.5 py-1 text-xs font-bold text-sky-300 ring-1 ring-sky-400/30">
             <Users size={14} />
@@ -71,7 +71,7 @@ export default async function HomePage() {
             <h2 className="mt-4 text-xl font-extrabold">
               Ver Escalas Publicadas
             </h2>
-            <p className="mt-1.5 text-xs leading-5 text-sky-50">
+            <p className="mt-1.5 text-sm leading-6 text-sky-50">
               Para músicos, cantores e toda a igreja. Filtre pelo seu nome,
               veja os hinos com tom e copie para o WhatsApp.
             </p>
@@ -93,7 +93,7 @@ export default async function HomePage() {
             <h2 className="mt-4 text-xl font-extrabold">
               Painel da Liderança
             </h2>
-            <p className="mt-1.5 text-xs leading-5 text-slate-300">
+            <p className="mt-1.5 text-sm leading-6 text-slate-300">
               Para líderes e responsáveis: cadastrar grupos, integrantes,
               gerar escalas e registrar substituições.
             </p>

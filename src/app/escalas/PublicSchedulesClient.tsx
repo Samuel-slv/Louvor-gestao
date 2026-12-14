@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Calendar,
-  Clock,
   Users,
   Music2,
   Search,
@@ -12,8 +11,11 @@ import {
   Check,
   AlertTriangle,
   Lock,
-  Sparkles,
-  Filter
+  Megaphone,
+  SlidersHorizontal,
+  UserRound,
+  X,
+  Home
 } from "lucide-react";
 import {
   formatDateBR,
@@ -59,6 +61,13 @@ export type PublicFilterOption = {
   name: string;
 };
 
+const MONTHS_SHORT = [
+  "JAN", "FEV", "MAR", "ABR", "MAI", "JUN",
+  "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"
+];
+
+const STORAGE_KEY = "louvor:meu-integrante";
+
 function parseCancellation(raw: string | null): string {
   if (!raw) return "Culto cancelado pela liderança.";
   const match = raw.match(/^\[([^\]]+)\]\s*(.*)$/);
@@ -66,6 +75,19 @@ function parseCancellation(raw: string | null): string {
     return match[2] ? `${match[1]} — ${match[2]}` : match[1];
   }
   return raw;
+}
+
+function localTodayIso(): string {
+  const d = new Date();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+function addDaysIso(iso: string, days: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  return dt.toISOString().slice(0, 10);
 }
 
 export function PublicSchedulesClient({
@@ -91,52 +113,68 @@ export function PublicSchedulesClient({
   const [selectedMemberId, setSelectedMemberId] = useState<string>("");
   const [selectedGroupId, setSelectedGroupId] = useState<string>("");
   const [searchText, setSearchText] = useState<string>("");
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
   const [copiedServiceId, setCopiedServiceId] = useState<string | null>(null);
+  const [todayIso, setTodayIso] = useState<string>("");
+
+  // Lê no navegador: data de hoje (fuso do celular) e o nome salvo da última visita
+  useEffect(() => {
+    setTodayIso(localTodayIso());
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY);
+      if (saved && members.some((m) => m.id === saved)) {
+        setSelectedMemberId(saved);
+      }
+    } catch {
+      // navegador sem acesso ao armazenamento: segue sem lembrar o nome
+    }
+  }, [members]);
+
+  function chooseMember(id: string) {
+    setSelectedMemberId(id);
+    try {
+      if (id) window.localStorage.setItem(STORAGE_KEY, id);
+      else window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // ignora
+    }
+  }
 
   const baseList = periodTab === "upcoming" ? upcomingServices : pastServices;
 
   const filteredServices = baseList.filter((svc) => {
-    if (selectedGroupId && svc.groupId !== selectedGroupId) {
-      return false;
-    }
+    if (selectedGroupId && svc.groupId !== selectedGroupId) return false;
 
     if (selectedMemberId) {
-      const hasMember = svc.assignments.some(
-        (a) => a.memberId === selectedMemberId
-      );
+      const hasMember = svc.assignments.some((a) => a.memberId === selectedMemberId);
       if (!hasMember) return false;
     }
 
     const q = searchText.trim().toLowerCase();
     if (q) {
-      const matchTitle = svc.title.toLowerCase().includes(q);
-      const matchDate = formatDateBR(svc.serviceDate).includes(q);
-      const matchGroup = (svc.groupName ?? "").toLowerCase().includes(q);
-      const matchMember = svc.assignments.some(
-        (a) =>
-          a.memberName.toLowerCase().includes(q) ||
-          (a.functionName ?? "").toLowerCase().includes(q)
-      );
-      const matchHymn = svc.hymns.some((h) =>
-        h.title.toLowerCase().includes(q)
-      );
-
-      if (
-        !matchTitle &&
-        !matchDate &&
-        !matchGroup &&
-        !matchMember &&
-        !matchHymn
-      ) {
-        return false;
-      }
+      const matches =
+        svc.title.toLowerCase().includes(q) ||
+        formatDateBR(svc.serviceDate).includes(q) ||
+        getWeekdayNameFromIso(svc.serviceDate).toLowerCase().includes(q) ||
+        (svc.groupName ?? "").toLowerCase().includes(q) ||
+        svc.assignments.some(
+          (a) =>
+            a.memberName.toLowerCase().includes(q) ||
+            (a.functionName ?? "").toLowerCase().includes(q)
+        ) ||
+        svc.hymns.some((h) => h.title.toLowerCase().includes(q));
+      if (!matches) return false;
     }
 
     return true;
   });
 
-  const selectedMemberObj =
-    members.find((m) => m.id === selectedMemberId) ?? null;
+  const selectedMemberObj = members.find((m) => m.id === selectedMemberId) ?? null;
+  const nextServiceId =
+    periodTab === "upcoming"
+      ? filteredServices.find((s) => s.status !== "cancelled")?.id ?? null
+      : null;
+  const extraFiltersActive = Boolean(selectedGroupId || searchText.trim());
 
   async function handleCopyWhatsApp(svc: PublicServiceItem) {
     const lines: string[] = [];
@@ -144,9 +182,7 @@ export function PublicSchedulesClient({
     lines.push(
       `*${svc.title} — ${formatDateBR(svc.serviceDate)} (${getWeekdayNameFromIso(svc.serviceDate)})${timeStr}*`
     );
-    if (svc.groupName) {
-      lines.push(`Grupo: ${svc.groupName}`);
-    }
+    if (svc.groupName) lines.push(`Grupo: ${svc.groupName}`);
 
     if (svc.status === "cancelled") {
       lines.push("");
@@ -192,175 +228,240 @@ export function PublicSchedulesClient({
     }
   }
 
+  function dayLabel(iso: string): string | null {
+    if (!todayIso) return null;
+    if (iso === todayIso) return "Hoje";
+    if (iso === addDaysIso(todayIso, 1)) return "Amanhã";
+    return null;
+  }
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Cabeçalho Público */}
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-700 text-white shadow-xs">
+    <div className="min-h-screen bg-slate-100 text-slate-900">
+      {/* Cabeçalho */}
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-700 text-white">
               <Music2 size={20} />
             </div>
-            <div>
-              <p className="text-xs font-semibold tracking-wide text-indigo-700 uppercase">
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold tracking-wide text-indigo-700 uppercase">
                 {ministryName}
               </p>
-              <h1 className="text-lg font-bold text-slate-900 sm:text-xl">
+              <h1 className="text-lg leading-tight font-bold text-slate-900">
                 Escalas de Louvor
               </h1>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2">
             <Link
               href="/"
-              className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              aria-label="Início"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
             >
-              Início
+              <Home size={16} />
+              <span className="hidden sm:inline">Início</span>
             </Link>
             <Link
               href="/admin"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+              aria-label="Área da liderança"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-slate-900 px-3 text-sm font-semibold text-white hover:bg-slate-800"
             >
-              <Lock size={13} />
-              Área Admin
+              <Lock size={15} />
+              <span className="hidden sm:inline">Liderança</span>
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-        {/* Aviso fixo da liderança (se configurado na Etapa 13) */}
+      <main className="mx-auto max-w-3xl space-y-4 px-4 py-5 sm:py-8">
         {publicNotice && (
-          <div className="flex items-start gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/80 p-4 text-sm text-indigo-950">
-            <Sparkles size={18} className="mt-0.5 shrink-0 text-indigo-700" />
+          <div className="flex items-start gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 p-4">
+            <Megaphone size={20} className="mt-0.5 shrink-0 text-indigo-700" />
             <div>
-              <p className="font-bold text-indigo-900">Aviso do Ministério</p>
-              <p className="mt-0.5 text-xs leading-5 text-indigo-900/90">
-                {publicNotice}
-              </p>
+              <p className="text-sm font-bold text-indigo-900">Aviso do Ministério</p>
+              <p className="mt-1 text-sm leading-6 text-indigo-950">{publicNotice}</p>
             </div>
           </div>
         )}
 
-        {/* Barra de Filtros */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
-            <div className="flex rounded-xl bg-slate-100 p-1 text-xs font-semibold">
-              <button
-                type="button"
-                onClick={() => setPeriodTab("upcoming")}
-                className={`rounded-lg px-3.5 py-1.5 transition ${
-                  periodTab === "upcoming"
-                    ? "bg-white text-indigo-700 shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Próximos Cultos ({upcomingServices.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setPeriodTab("past")}
-                className={`rounded-lg px-3.5 py-1.5 transition ${
-                  periodTab === "past"
-                    ? "bg-white text-indigo-700 shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Cultos Anteriores ({pastServices.length})
-              </button>
-            </div>
+        {/* Quem é você? */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+          <label
+            htmlFor="meu-nome"
+            className="flex items-center gap-2 text-base font-bold text-slate-900"
+          >
+            <UserRound size={20} className="text-indigo-700" />
+            Quem é você?
+          </label>
+          <p className="mt-1 text-sm text-slate-600">
+            Escolha seu nome para ver só os cultos em que você está escalado. O
+            celular lembra da sua escolha.
+          </p>
 
-            {selectedMemberObj && (
-              <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-800">
-                <span>
-                  Mostrando escalas de{" "}
-                  <strong>{selectedMemberObj.name}</strong> (
-                  {filteredServices.length})
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setSelectedMemberId("")}
-                  className="underline hover:text-indigo-950"
-                >
-                  Limpar
-                </button>
-              </div>
+          <div className="mt-3 flex gap-2">
+            <select
+              id="meu-nome"
+              value={selectedMemberId}
+              onChange={(e) => chooseMember(e.target.value)}
+              className="h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-base outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
+            >
+              <option value="">Ver a escala de todos</option>
+              {members.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+            {selectedMemberId && (
+              <button
+                type="button"
+                onClick={() => chooseMember("")}
+                className="inline-flex h-12 shrink-0 items-center gap-1 rounded-xl border border-slate-300 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                <X size={16} />
+                <span className="hidden sm:inline">Ver todos</span>
+              </button>
             )}
           </div>
 
-          <div className="mt-3.5 grid gap-3 sm:grid-cols-3">
-            <div>
-              <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                <Users size={13} className="text-indigo-700" />
-                Filtrar por integrante
-              </label>
-              <select
-                value={selectedMemberId}
-                onChange={(e) => setSelectedMemberId(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs outline-none focus:border-indigo-600"
-              >
-                <option value="">Todos os integrantes</option>
-                {members.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                <Filter size={13} className="text-indigo-700" />
-                Filtrar por grupo
-              </label>
-              <select
-                value={selectedGroupId}
-                onChange={(e) => setSelectedGroupId(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs outline-none focus:border-indigo-600"
-              >
-                <option value="">Todos os grupos</option>
-                {groups.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                <Search size={13} className="text-indigo-700" />
-                Buscar culto, instrumento ou hino
-              </label>
-              <input
-                type="text"
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                placeholder="Ex.: Domingo, Baixo, Santo..."
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs outline-none focus:border-indigo-600"
-              />
-            </div>
+          {/* Abas Próximos / Anteriores */}
+          <div className="mt-4 grid grid-cols-2 rounded-xl bg-slate-100 p-1 text-sm font-semibold">
+            <button
+              type="button"
+              onClick={() => setPeriodTab("upcoming")}
+              className={`rounded-lg px-3 py-2.5 transition ${
+                periodTab === "upcoming"
+                  ? "bg-white text-indigo-700 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Próximos ({upcomingServices.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setPeriodTab("past")}
+              className={`rounded-lg px-3 py-2.5 transition ${
+                periodTab === "past"
+                  ? "bg-white text-indigo-700 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Anteriores ({pastServices.length})
+            </button>
           </div>
-        </div>
 
-        {/* Lista de Escalas */}
+          {/* Mais filtros (recolhido no celular) */}
+          <button
+            type="button"
+            onClick={() => setShowMoreFilters((v) => !v)}
+            className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 hover:text-indigo-900"
+            aria-expanded={showMoreFilters}
+          >
+            <SlidersHorizontal size={16} />
+            {showMoreFilters ? "Esconder filtros" : "Mais filtros"}
+            {extraFiltersActive && !showMoreFilters && (
+              <span className="rounded-full bg-indigo-600 px-2 py-0.5 text-xs text-white">
+                ativos
+              </span>
+            )}
+          </button>
+
+          {showMoreFilters && (
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="filtro-grupo"
+                  className="mb-1 block text-sm font-semibold text-slate-700"
+                >
+                  Grupo
+                </label>
+                <select
+                  id="filtro-grupo"
+                  value={selectedGroupId}
+                  onChange={(e) => setSelectedGroupId(e.target.value)}
+                  className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm outline-none focus:border-indigo-600"
+                >
+                  <option value="">Todos os grupos</option>
+                  {groups.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="filtro-busca"
+                  className="mb-1 block text-sm font-semibold text-slate-700"
+                >
+                  Buscar
+                </label>
+                <div className="relative">
+                  <Search
+                    size={16}
+                    className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400"
+                  />
+                  <input
+                    id="filtro-busca"
+                    type="search"
+                    value={searchText}
+                    onChange={(e) => setSearchText(e.target.value)}
+                    placeholder="Dia, instrumento ou hino"
+                    className="h-11 w-full rounded-xl border border-slate-300 pr-3 pl-9 text-sm outline-none focus:border-indigo-600"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {selectedMemberObj && (
+          <p className="px-1 text-sm text-slate-700">
+            {filteredServices.length === 0 ? (
+              <>
+                <strong>{selectedMemberObj.name}</strong>, você não está escalado
+                {periodTab === "upcoming" ? " nos próximos cultos." : " nos cultos anteriores."}
+              </>
+            ) : (
+              <>
+                <strong>{selectedMemberObj.name}</strong>, você está escalado em{" "}
+                <strong>
+                  {filteredServices.length}{" "}
+                  {filteredServices.length === 1 ? "culto" : "cultos"}
+                </strong>
+                {periodTab === "upcoming" ? ":" : " anteriores:"}
+              </>
+            )}
+          </p>
+        )}
+
+        {/* Lista de cultos */}
         {filteredServices.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-            <Calendar size={28} className="mx-auto text-slate-400" />
-            <p className="mt-3 text-sm font-semibold text-slate-800">
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
+            <Calendar size={32} className="mx-auto text-slate-400" />
+            <p className="mt-3 text-base font-semibold text-slate-800">
               Nenhuma escala encontrada
             </p>
-            <p className="mt-1 text-xs text-slate-500">
-              Tente limpar os filtros acima ou aguarde a liderança publicar as
-              próximas escalas.
+            <p className="mt-1 text-sm text-slate-500">
+              {selectedMemberId || extraFiltersActive
+                ? "Tente escolher \"Ver a escala de todos\" ou limpar os filtros."
+                : "A liderança ainda não publicou as próximas escalas."}
             </p>
           </div>
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-4">
             {filteredServices.map((svc) => {
               const isCancelled = svc.status === "cancelled";
               const isCopied = copiedServiceId === svc.id;
+              const isNext = svc.id === nextServiceId;
+              const special = dayLabel(svc.serviceDate);
+              const [, mm, dd] = svc.serviceDate.split("-");
+              const myAssignments = selectedMemberId
+                ? svc.assignments.filter((a) => a.memberId === selectedMemberId)
+                : [];
 
               return (
                 <article
@@ -368,206 +469,233 @@ export function PublicSchedulesClient({
                   className={`overflow-hidden rounded-2xl border bg-white shadow-xs ${
                     isCancelled
                       ? "border-red-200"
-                      : "border-slate-200"
+                      : isNext
+                        ? "border-indigo-300 ring-2 ring-indigo-100"
+                        : "border-slate-200"
                   }`}
                 >
-                  {/* Cabeçalho do Card */}
+                  {/* Cabeçalho do culto */}
                   <div
-                    className={`flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 ${
-                      isCancelled
-                        ? "border-red-100 bg-red-50/60"
-                        : "border-slate-100 bg-slate-50/70"
+                    className={`flex items-start gap-3 p-4 sm:gap-4 sm:p-5 ${
+                      isCancelled ? "bg-red-50" : ""
                     }`}
                   >
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-700 px-2.5 py-1 text-xs font-bold text-white">
-                          <Calendar size={13} />
-                          {formatDateBR(svc.serviceDate)}
-                        </span>
-                        <span className="rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
-                          {getWeekdayNameFromIso(svc.serviceDate)}
-                        </span>
-                        {svc.startsAt && (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600">
-                            <Clock size={13} />
-                            {normalizeTimeHHMM(svc.startsAt)}
+                    {/* Bloco da data, estilo calendário */}
+                    <div
+                      className={`flex w-16 shrink-0 flex-col items-center rounded-xl py-2 text-white ${
+                        isCancelled ? "bg-red-400" : "bg-indigo-700"
+                      }`}
+                    >
+                      <span className="text-2xl leading-none font-extrabold">{dd}</span>
+                      <span className="mt-1 text-xs font-bold tracking-wider">
+                        {MONTHS_SHORT[Number(mm) - 1] ?? ""}
+                      </span>
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {special && !isCancelled && (
+                          <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-bold text-white">
+                            {special}
                           </span>
                         )}
-                        {svc.groupName && (
-                          <span className="rounded-full bg-slate-200/80 px-2.5 py-0.5 text-xs font-semibold text-slate-800">
-                            {svc.groupName}
+                        {isNext && !special && (
+                          <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-bold text-indigo-800">
+                            Próximo culto
+                          </span>
+                        )}
+                        {isCancelled && (
+                          <span className="rounded-full bg-red-600 px-2.5 py-0.5 text-xs font-bold text-white">
+                            Cancelado
                           </span>
                         )}
                       </div>
 
-                      <h2 className="text-base font-bold text-slate-900 sm:text-lg">
-                        {svc.title}
+                      <h2
+                        className={`mt-1 text-lg leading-snug font-bold ${
+                          isCancelled ? "text-red-900 line-through decoration-red-400" : "text-slate-900"
+                        }`}
+                      >
+                        {getWeekdayNameFromIso(svc.serviceDate)}
+                        {svc.startsAt && (
+                          <span className="font-semibold text-slate-600">
+                            {" "}· {normalizeTimeHHMM(svc.startsAt)}
+                          </span>
+                        )}
                       </h2>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      {isCancelled ? (
-                        <span className="rounded-full border border-red-200 bg-red-100 px-3 py-1 text-xs font-bold text-red-800">
-                          Culto Cancelado
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => handleCopyWhatsApp(svc)}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                          title="Copiar escala formatada para colar no WhatsApp"
-                        >
-                          {isCopied ? (
-                            <>
-                              <Check size={14} className="text-emerald-600" />
-                              <span className="text-emerald-700">Copiado!</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy size={14} />
-                              Copiar p/ WhatsApp
-                            </>
-                          )}
-                        </button>
-                      )}
+                      <p className="text-sm text-slate-600">
+                        {svc.title}
+                        {svc.groupName && (
+                          <>
+                            {" "}·{" "}
+                            <span className="font-semibold text-slate-800">{svc.groupName}</span>
+                          </>
+                        )}
+                      </p>
                     </div>
                   </div>
 
-                  {/* Corpo do Card */}
+                  {/* Destaque: o que EU faço neste culto */}
+                  {!isCancelled && myAssignments.length > 0 && (
+                    <div className="mx-4 mb-1 rounded-xl bg-indigo-700 px-4 py-3 text-white sm:mx-5">
+                      <p className="text-xs font-semibold tracking-wide text-indigo-200 uppercase">
+                        Sua função neste culto
+                      </p>
+                      <p className="text-lg font-bold">
+                        {myAssignments
+                          .map((a) => a.functionName ?? "Escalado")
+                          .join(" + ")}
+                      </p>
+                    </div>
+                  )}
+
                   {isCancelled ? (
-                    <div className="flex items-start gap-2.5 p-5 text-sm text-red-900">
-                      <AlertTriangle
-                        size={18}
-                        className="mt-0.5 shrink-0 text-red-600"
-                      />
+                    <div className="flex items-start gap-2.5 border-t border-red-100 px-4 py-4 text-red-900 sm:px-5">
+                      <AlertTriangle size={20} className="mt-0.5 shrink-0 text-red-600" />
                       <div>
-                        <p className="font-semibold">
-                          Este culto foi cancelado.
-                        </p>
-                        <p className="mt-0.5 text-xs text-red-800">
+                        <p className="text-base font-semibold">Este culto foi cancelado.</p>
+                        <p className="mt-0.5 text-sm text-red-800">
                           {parseCancellation(svc.cancellationReason)}
                         </p>
                       </div>
                     </div>
                   ) : (
-                    <div className="grid gap-6 p-5 md:grid-cols-2">
-                      {/* Coluna 1: Equipe Escalada */}
-                      <div>
-                        <h3 className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-slate-500 uppercase">
-                          <Users size={14} className="text-indigo-700" />
-                          Equipe Escalada ({svc.assignments.length})
-                        </h3>
+                    <>
+                      <div className="grid gap-5 px-4 pt-4 pb-4 sm:px-5 md:grid-cols-2">
+                        {/* Equipe */}
+                        <div>
+                          <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-700">
+                            <Users size={16} className="text-indigo-700" />
+                            Equipe ({svc.assignments.length})
+                          </h3>
 
-                        {svc.assignments.length === 0 ? (
-                          <p className="mt-2.5 text-xs text-slate-500">
-                            Equipe ainda não detalhada.
-                          </p>
-                        ) : (
-                          <ul className="mt-3 space-y-2">
-                            {svc.assignments.map((a) => {
-                              const isHighlighted =
-                                selectedMemberId &&
-                                a.memberId === selectedMemberId;
-
-                              return (
-                                <li
-                                  key={a.id}
-                                  className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
-                                    isHighlighted
-                                      ? "border-indigo-400 bg-indigo-50 ring-1 ring-indigo-300"
-                                      : "border-slate-100 bg-slate-50/70"
-                                  }`}
-                                >
-                                  <div>
-                                    <span className="font-bold text-slate-900">
-                                      {a.memberName}
-                                    </span>
-                                    {showSubstitutions &&
-                                      a.isSubstitute &&
-                                      a.substitutedMemberName && (
-                                        <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
-                                          Substituindo {a.substitutedMemberName}
-                                        </span>
+                          {svc.assignments.length === 0 ? (
+                            <p className="mt-2 text-sm text-slate-500">
+                              Equipe ainda não definida.
+                            </p>
+                          ) : (
+                            <ul className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200">
+                              {svc.assignments.map((a) => {
+                                const isMe = Boolean(
+                                  selectedMemberId && a.memberId === selectedMemberId
+                                );
+                                return (
+                                  <li
+                                    key={a.id}
+                                    className={`flex items-start justify-between gap-3 px-3 py-2.5 ${
+                                      isMe ? "bg-indigo-50" : ""
+                                    }`}
+                                  >
+                                    <div className="min-w-0">
+                                      <p
+                                        className={`text-base ${
+                                          isMe ? "font-bold text-indigo-900" : "font-semibold text-slate-900"
+                                        }`}
+                                      >
+                                        {a.memberName}
+                                        {isMe && (
+                                          <span className="ml-2 rounded-full bg-indigo-600 px-2 py-0.5 align-middle text-xs font-bold text-white">
+                                            Você
+                                          </span>
+                                        )}
+                                      </p>
+                                      {showSubstitutions &&
+                                        a.isSubstitute &&
+                                        a.substitutedMemberName && (
+                                          <p className="mt-0.5 text-sm text-amber-800">
+                                            Substituindo {a.substitutedMemberName}
+                                          </p>
+                                        )}
+                                      {a.notes && !a.isSubstitute && (
+                                        <p className="mt-0.5 text-sm text-slate-500">{a.notes}</p>
                                       )}
-                                    {a.notes && !a.isSubstitute && (
-                                      <p className="mt-0.5 text-[11px] text-slate-500">
-                                        {a.notes}
-                                      </p>
+                                    </div>
+                                    {a.functionName && (
+                                      <span className="shrink-0 pt-0.5 text-right text-sm font-semibold text-indigo-800">
+                                        {a.functionName}
+                                      </span>
                                     )}
-                                  </div>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          )}
+                        </div>
 
-                                  {a.functionName && (
-                                    <span className="rounded-lg bg-white px-2.5 py-1 font-semibold text-indigo-800 ring-1 ring-slate-200">
-                                      {a.functionName}
+                        {/* Hinos */}
+                        {showHymns && (
+                          <div>
+                            <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-700">
+                              <Music2 size={16} className="text-indigo-700" />
+                              Hinos
+                            </h3>
+
+                            {svc.hymns.length === 0 ? (
+                              <p className="mt-2 text-sm text-slate-500">
+                                Hinos ainda não definidos.
+                              </p>
+                            ) : (
+                              <ol className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200">
+                                {svc.hymns.map((h) => (
+                                  <li key={h.id} className="flex items-start gap-3 px-3 py-2.5">
+                                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-sm font-bold text-indigo-800">
+                                      {h.position}
                                     </span>
-                                  )}
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        )}
-                      </div>
-
-                      {/* Coluna 2: Repertório / Hinos */}
-                      <div>
-                        <h3 className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-slate-500 uppercase">
-                          <Music2 size={14} className="text-indigo-700" />
-                          Repertório de Hinos
-                        </h3>
-
-                        {!showHymns ? (
-                          <p className="mt-2.5 text-xs text-slate-500">
-                            A exibição pública de hinos está oculta nas
-                            configurações.
-                          </p>
-                        ) : svc.hymns.length === 0 ? (
-                          <p className="mt-2.5 text-xs text-slate-500">
-                            Hinos ainda não definidos para este culto.
-                          </p>
-                        ) : (
-                          <ol className="mt-3 space-y-2">
-                            {svc.hymns.map((h) => (
-                              <li
-                                key={h.id}
-                                className="flex items-start justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2 text-xs"
-                              >
-                                <div className="flex items-start gap-2">
-                                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-indigo-100 text-[11px] font-bold text-indigo-800">
-                                    {h.position}
-                                  </span>
-                                  <div>
-                                    <p className="font-semibold text-slate-900">
-                                      {h.hymnalNumber
-                                        ? `Nº ${h.hymnalNumber} — `
-                                        : ""}
-                                      {h.title}
-                                    </p>
-                                    {h.notes && (
-                                      <p className="text-[11px] text-slate-500">
-                                        {h.notes}
+                                    <div className="min-w-0 flex-1">
+                                      <p className="text-base font-semibold text-slate-900">
+                                        {h.title}
                                       </p>
-                                    )}
-                                  </div>
-                                </div>
-
-                                {h.musicalKey && (
-                                  <span className="shrink-0 rounded-md bg-white px-2 py-0.5 font-bold text-slate-700 ring-1 ring-slate-200">
-                                    Tom: {h.musicalKey}
-                                  </span>
-                                )}
-                              </li>
-                            ))}
-                          </ol>
-                        )}
-
-                        {svc.notes && (
-                          <div className="mt-3 rounded-xl border border-amber-200/80 bg-amber-50/60 px-3 py-2 text-xs text-amber-950">
-                            <strong>Observação:</strong> {svc.notes}
+                                      <p className="text-sm text-slate-600">
+                                        {h.hymnalNumber && <>Nº {h.hymnalNumber}</>}
+                                        {h.hymnalNumber && h.musicalKey && " · "}
+                                        {h.musicalKey && (
+                                          <>
+                                            Tom: <strong className="text-slate-900">{h.musicalKey}</strong>
+                                          </>
+                                        )}
+                                      </p>
+                                      {h.notes && (
+                                        <p className="text-sm text-slate-500">{h.notes}</p>
+                                      )}
+                                    </div>
+                                  </li>
+                                ))}
+                              </ol>
+                            )}
                           </div>
                         )}
                       </div>
-                    </div>
+
+                      {svc.notes && (
+                        <div className="mx-4 mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-950 sm:mx-5">
+                          <strong>Observação:</strong> {svc.notes}
+                        </div>
+                      )}
+
+                      <div className="border-t border-slate-100 px-4 py-3 sm:px-5">
+                        <button
+                          type="button"
+                          onClick={() => handleCopyWhatsApp(svc)}
+                          className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition sm:w-auto sm:px-4 ${
+                            isCopied
+                              ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                              : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                          }`}
+                        >
+                          {isCopied ? (
+                            <>
+                              <Check size={17} />
+                              Copiado! Agora é só colar no WhatsApp
+                            </>
+                          ) : (
+                            <>
+                              <Copy size={17} />
+                              Copiar para o WhatsApp
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </>
                   )}
                 </article>
               );
