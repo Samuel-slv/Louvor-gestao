@@ -4,9 +4,16 @@ export const HYMN_CATEGORIES = ["Pentecostal", "Worship", "Outro"] as const;
 export type HymnCategory = (typeof HYMN_CATEGORIES)[number];
 
 const BADGE_CLASSES: Record<HymnCategory, string> = {
-  Pentecostal: "bg-purple-100 text-purple-800 ring-1 ring-purple-200",
-  Worship: "bg-blue-100 text-blue-800 ring-1 ring-blue-200",
-  Outro: "bg-green-100 text-green-800 ring-1 ring-green-200"
+  Pentecostal: "bg-purple-50 text-purple-700 ring-1 ring-inset ring-purple-200/80",
+  Worship: "bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200/80",
+  Outro: "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/80"
+};
+
+/** Cor da faixa lateral e do pontinho de cada categoria. */
+export const CATEGORY_ACCENT: Record<HymnCategory, { bar: string; dot: string }> = {
+  Pentecostal: { bar: "bg-purple-500", dot: "bg-purple-500" },
+  Worship: { bar: "bg-sky-500", dot: "bg-sky-500" },
+  Outro: { bar: "bg-emerald-500", dot: "bg-emerald-500" }
 };
 
 /** Converte o valor salvo no banco para uma das 3 categorias (valores antigos viram "Outro"). */

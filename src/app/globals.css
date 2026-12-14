@@ -14,7 +14,7 @@
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body {
     margin: 0;
-    background: #f5f6f8;
+    background: #eef0f7;
     color: #172033;
     font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     -webkit-tap-highlight-color: transparent;
@@ -45,4 +45,43 @@
   button { min-height: 38px; }
   input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; }
 }
+}
+
+/* ===================== IDENTIDADE VISUAL (padrões reutilizáveis) ===================== */
+/* Dentro de @layer components: as classes do Tailwind sempre podem ajustar/sobrescrever. */
+@layer components {
+
+/* Fundo suave com brilhos lavanda/azul e pontinhos discretos.
+   Use: <div className="app-backdrop" aria-hidden /> como primeiro filho da página. */
+.app-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 500px at 10% -10%, rgba(139, 92, 246, 0.16), transparent 60%),
+    radial-gradient(800px 480px at 100% 0%, rgba(56, 189, 248, 0.12), transparent 60%),
+    radial-gradient(700px 500px at 50% 110%, rgba(167, 139, 250, 0.12), transparent 60%),
+    radial-gradient(rgba(100, 116, 139, 0.12) 1px, transparent 1px) 0 0 / 22px 22px,
+    #eef0f7;
+}
+
+/* Card padrão: branco, borda sutil, sombra leve com toque roxo */
+.ui-card {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 1.25rem;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 12px 32px -18px rgba(76, 29, 149, 0.22);
+}
+
+/* Zebra suave para listas: alterna branco e lavanda bem clarinho.
+   Use na lista (ul/ol/tbody): <ul className="zebra"> */
+.zebra > :nth-child(odd) { background-color: #ffffff; }
+.zebra > :nth-child(even) { background-color: #f7f6fd; }
+
+/* Tabelas: zebra e destaque ao passar o mouse em todo o sistema */
+tbody > tr:nth-child(even) { background-color: #f9f8fe; }
+tbody > tr:hover { background-color: #f3f0ff; }
 }

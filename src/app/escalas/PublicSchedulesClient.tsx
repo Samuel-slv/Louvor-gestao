@@ -18,7 +18,11 @@ import {
   Home,
   PlayCircle
 } from "lucide-react";
-import { getHymnCategoryBadge } from "@/lib/hymns/categories";
+import {
+  getHymnCategoryBadge,
+  normalizeHymnCategory,
+  CATEGORY_ACCENT
+} from "@/lib/hymns/categories";
 import {
   formatDateBR,
   getWeekdayNameFromIso,
@@ -241,16 +245,18 @@ export function PublicSchedulesClient({
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900">
+    <div className="relative min-h-screen text-slate-900">
+      <div className="app-backdrop" aria-hidden />
+
       {/* Cabeçalho */}
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-white/60 bg-white/75 shadow-[0_1px_0_rgba(15,23,42,0.04)] backdrop-blur-md">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-700 text-white">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-500/25">
               <Music2 size={20} />
             </div>
             <div className="min-w-0">
-              <p className="truncate text-xs font-semibold tracking-wide text-indigo-700 uppercase">
+              <p className="truncate text-xs font-semibold tracking-wider text-violet-700 uppercase">
                 {ministryName}
               </p>
               <h1 className="text-lg leading-tight font-bold text-slate-900">
@@ -263,7 +269,7 @@ export function PublicSchedulesClient({
             <Link
               href="/"
               aria-label="Início"
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 shadow-xs transition hover:border-violet-200 hover:text-violet-700"
             >
               <Home size={16} />
               <span className="hidden sm:inline">Início</span>
@@ -271,7 +277,7 @@ export function PublicSchedulesClient({
             <Link
               href="/admin"
               aria-label="Área da liderança"
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-slate-900 px-3 text-sm font-semibold text-white hover:bg-slate-800"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-slate-900 px-3 text-sm font-semibold text-white shadow-xs transition hover:bg-violet-700"
             >
               <Lock size={15} />
               <span className="hidden sm:inline">Liderança</span>
@@ -280,27 +286,31 @@ export function PublicSchedulesClient({
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl space-y-4 px-4 py-5 sm:py-8">
+      <main className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:py-8">
         {publicNotice && (
-          <div className="flex items-start gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 p-4">
-            <Megaphone size={20} className="mt-0.5 shrink-0 text-indigo-700" />
+          <div className="ui-card flex items-start gap-3 border-l-4 border-l-violet-500 p-4">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
+              <Megaphone size={18} />
+            </span>
             <div>
-              <p className="text-sm font-bold text-indigo-900">Aviso do Ministério</p>
-              <p className="mt-1 text-sm leading-6 text-indigo-950">{publicNotice}</p>
+              <p className="text-sm font-bold text-violet-900">Aviso do Ministério</p>
+              <p className="mt-0.5 text-sm leading-6 text-slate-700">{publicNotice}</p>
             </div>
           </div>
         )}
 
         {/* Quem é você? */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+        <section className="ui-card p-4 sm:p-5">
           <label
             htmlFor="meu-nome"
-            className="flex items-center gap-2 text-base font-bold text-slate-900"
+            className="flex items-center gap-2.5 text-base font-bold text-slate-900"
           >
-            <UserRound size={20} className="text-indigo-700" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-100 text-violet-700">
+              <UserRound size={17} />
+            </span>
             Quem é você?
           </label>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1.5 text-sm text-slate-600">
             Escolha seu nome para ver só os cultos em que você está escalado. O
             celular lembra da sua escolha.
           </p>
@@ -310,7 +320,7 @@ export function PublicSchedulesClient({
               id="meu-nome"
               value={selectedMemberId}
               onChange={(e) => chooseMember(e.target.value)}
-              className="h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-base outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
+              className="h-12 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-base text-slate-800 outline-none transition focus:border-violet-500 focus:bg-white focus:ring-4 focus:ring-violet-100"
             >
               <option value="">Ver a escala de todos</option>
               {members.map((m) => (
@@ -323,7 +333,7 @@ export function PublicSchedulesClient({
               <button
                 type="button"
                 onClick={() => chooseMember("")}
-                className="inline-flex h-12 shrink-0 items-center gap-1 rounded-xl border border-slate-300 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="inline-flex h-12 shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:border-violet-200 hover:text-violet-700"
               >
                 <X size={16} />
                 <span className="hidden sm:inline">Ver todos</span>
@@ -332,49 +342,46 @@ export function PublicSchedulesClient({
           </div>
 
           {/* Abas Próximos / Anteriores */}
-          <div className="mt-4 grid grid-cols-2 rounded-xl bg-slate-100 p-1 text-sm font-semibold">
-            <button
-              type="button"
-              onClick={() => setPeriodTab("upcoming")}
-              className={`rounded-lg px-3 py-2.5 transition ${
-                periodTab === "upcoming"
-                  ? "bg-white text-indigo-700 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              Próximos ({upcomingServices.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setPeriodTab("past")}
-              className={`rounded-lg px-3 py-2.5 transition ${
-                periodTab === "past"
-                  ? "bg-white text-indigo-700 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              Anteriores ({pastServices.length})
-            </button>
+          <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-slate-100/90 p-1 text-sm font-semibold ring-1 ring-inset ring-slate-200/70">
+            {(
+              [
+                ["upcoming", `Próximos (${upcomingServices.length})`],
+                ["past", `Anteriores (${pastServices.length})`]
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setPeriodTab(key)}
+                className={`rounded-lg px-3 py-2.5 transition ${
+                  periodTab === key
+                    ? "bg-white text-violet-700 shadow-sm ring-1 ring-violet-100"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
 
           {/* Mais filtros (recolhido no celular) */}
           <button
             type="button"
             onClick={() => setShowMoreFilters((v) => !v)}
-            className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 hover:text-indigo-900"
+            className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-violet-700 hover:text-violet-900"
             aria-expanded={showMoreFilters}
           >
             <SlidersHorizontal size={16} />
             {showMoreFilters ? "Esconder filtros" : "Mais filtros"}
             {extraFiltersActive && !showMoreFilters && (
-              <span className="rounded-full bg-indigo-600 px-2 py-0.5 text-xs text-white">
+              <span className="rounded-full bg-violet-600 px-2 py-0.5 text-xs text-white">
                 ativos
               </span>
             )}
           </button>
 
           {showMoreFilters && (
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className="mt-3 grid gap-3 rounded-xl bg-slate-50/80 p-3 ring-1 ring-inset ring-slate-200/70 sm:grid-cols-2">
               <div>
                 <label
                   htmlFor="filtro-grupo"
@@ -386,7 +393,7 @@ export function PublicSchedulesClient({
                   id="filtro-grupo"
                   value={selectedGroupId}
                   onChange={(e) => setSelectedGroupId(e.target.value)}
-                  className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm outline-none focus:border-indigo-600"
+                  className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
                 >
                   <option value="">Todos os grupos</option>
                   {groups.map((g) => (
@@ -415,7 +422,7 @@ export function PublicSchedulesClient({
                     value={searchText}
                     onChange={(e) => setSearchText(e.target.value)}
                     placeholder="Dia, instrumento ou hino"
-                    className="h-11 w-full rounded-xl border border-slate-300 pr-3 pl-9 text-sm outline-none focus:border-indigo-600"
+                    className="h-11 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-9 text-sm outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
                   />
                 </div>
               </div>
@@ -433,7 +440,7 @@ export function PublicSchedulesClient({
             ) : (
               <>
                 <strong>{selectedMemberObj.name}</strong>, você está escalado em{" "}
-                <strong>
+                <strong className="text-violet-700">
                   {filteredServices.length}{" "}
                   {filteredServices.length === 1 ? "culto" : "cultos"}
                 </strong>
@@ -445,9 +452,11 @@ export function PublicSchedulesClient({
 
         {/* Lista de cultos */}
         {filteredServices.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
-            <Calendar size={32} className="mx-auto text-slate-400" />
-            <p className="mt-3 text-base font-semibold text-slate-800">
+          <div className="ui-card border-dashed p-10 text-center">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-100 text-violet-600">
+              <Calendar size={28} />
+            </span>
+            <p className="mt-4 text-base font-semibold text-slate-800">
               Nenhuma escala encontrada
             </p>
             <p className="mt-1 text-sm text-slate-500">
@@ -457,7 +466,7 @@ export function PublicSchedulesClient({
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-5">
             {filteredServices.map((svc) => {
               const isCancelled = svc.status === "cancelled";
               const isCopied = copiedServiceId === svc.id;
@@ -471,28 +480,32 @@ export function PublicSchedulesClient({
               return (
                 <article
                   key={svc.id}
-                  className={`overflow-hidden rounded-2xl border bg-white shadow-xs ${
+                  className={`ui-card overflow-hidden ${
                     isCancelled
-                      ? "border-red-200"
+                      ? "!border-red-200"
                       : isNext
-                        ? "border-indigo-300 ring-2 ring-indigo-100"
-                        : "border-slate-200"
+                        ? "!border-violet-300 ring-4 ring-violet-200/40"
+                        : ""
                   }`}
                 >
                   {/* Cabeçalho do culto */}
                   <div
-                    className={`flex items-start gap-3 p-4 sm:gap-4 sm:p-5 ${
-                      isCancelled ? "bg-red-50" : ""
+                    className={`flex items-start gap-3 border-b p-4 sm:gap-4 sm:p-5 ${
+                      isCancelled
+                        ? "border-red-100 bg-gradient-to-r from-red-50 to-white"
+                        : "border-slate-100 bg-gradient-to-r from-violet-50/80 via-white to-white"
                     }`}
                   >
                     {/* Bloco da data, estilo calendário */}
                     <div
-                      className={`flex w-16 shrink-0 flex-col items-center rounded-xl py-2 text-white ${
-                        isCancelled ? "bg-red-400" : "bg-indigo-700"
+                      className={`flex w-16 shrink-0 flex-col items-center rounded-2xl py-2 text-white shadow-md ${
+                        isCancelled
+                          ? "bg-gradient-to-br from-red-400 to-rose-500 shadow-red-500/20"
+                          : "bg-gradient-to-br from-violet-600 to-indigo-600 shadow-violet-500/30"
                       }`}
                     >
                       <span className="text-2xl leading-none font-extrabold">{dd}</span>
-                      <span className="mt-1 text-xs font-bold tracking-wider">
+                      <span className="mt-1 text-xs font-bold tracking-widest opacity-90">
                         {MONTHS_SHORT[Number(mm) - 1] ?? ""}
                       </span>
                     </div>
@@ -500,12 +513,12 @@ export function PublicSchedulesClient({
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {special && !isCancelled && (
-                          <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-bold text-white">
+                          <span className="rounded-full bg-emerald-500 px-2.5 py-0.5 text-xs font-bold text-white shadow-sm">
                             {special}
                           </span>
                         )}
                         {isNext && !special && (
-                          <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-bold text-indigo-800">
+                          <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-bold text-violet-700 ring-1 ring-inset ring-violet-200">
                             Próximo culto
                           </span>
                         )}
@@ -523,7 +536,7 @@ export function PublicSchedulesClient({
                       >
                         {getWeekdayNameFromIso(svc.serviceDate)}
                         {svc.startsAt && (
-                          <span className="font-semibold text-slate-600">
+                          <span className="font-semibold text-slate-500">
                             {" "}· {normalizeTimeHHMM(svc.startsAt)}
                           </span>
                         )}
@@ -542,8 +555,8 @@ export function PublicSchedulesClient({
 
                   {/* Destaque: o que EU faço neste culto */}
                   {!isCancelled && myAssignments.length > 0 && (
-                    <div className="mx-4 mb-1 rounded-xl bg-indigo-700 px-4 py-3 text-white sm:mx-5">
-                      <p className="text-xs font-semibold tracking-wide text-indigo-200 uppercase">
+                    <div className="mx-4 mt-4 rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-3 text-white shadow-md shadow-violet-500/20 sm:mx-5">
+                      <p className="text-xs font-semibold tracking-wider text-violet-100 uppercase">
                         Sua função neste culto
                       </p>
                       <p className="text-lg font-bold">
@@ -555,8 +568,10 @@ export function PublicSchedulesClient({
                   )}
 
                   {isCancelled ? (
-                    <div className="flex items-start gap-2.5 border-t border-red-100 px-4 py-4 text-red-900 sm:px-5">
-                      <AlertTriangle size={20} className="mt-0.5 shrink-0 text-red-600" />
+                    <div className="flex items-start gap-3 px-4 py-4 text-red-900 sm:px-5">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600">
+                        <AlertTriangle size={18} />
+                      </span>
                       <div>
                         <p className="text-base font-semibold">Este culto foi cancelado.</p>
                         <p className="mt-0.5 text-sm text-red-800">
@@ -566,20 +581,25 @@ export function PublicSchedulesClient({
                     </div>
                   ) : (
                     <>
-                      <div className="grid gap-5 px-4 pt-4 pb-4 sm:px-5 md:grid-cols-2">
+                      <div className="grid gap-5 p-4 sm:p-5 md:grid-cols-2">
                         {/* Equipe */}
-                        <div>
-                          <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-700">
-                            <Users size={16} className="text-indigo-700" />
-                            Equipe ({svc.assignments.length})
+                        <section>
+                          <h3 className="mb-2 flex items-center gap-2 text-xs font-bold tracking-wider text-slate-500 uppercase">
+                            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-violet-100 text-violet-700">
+                              <Users size={14} />
+                            </span>
+                            Equipe
+                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">
+                              {svc.assignments.length}
+                            </span>
                           </h3>
 
                           {svc.assignments.length === 0 ? (
-                            <p className="mt-2 text-sm text-slate-500">
+                            <p className="rounded-xl bg-slate-50 px-3 py-3 text-sm text-slate-500">
                               Equipe ainda não definida.
                             </p>
                           ) : (
-                            <ul className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200">
+                            <ul className="zebra overflow-hidden rounded-xl ring-1 ring-slate-200/80">
                               {svc.assignments.map((a) => {
                                 const isMe = Boolean(
                                   selectedMemberId && a.memberId === selectedMemberId
@@ -587,19 +607,19 @@ export function PublicSchedulesClient({
                                 return (
                                   <li
                                     key={a.id}
-                                    className={`flex items-start justify-between gap-3 px-3 py-2.5 ${
-                                      isMe ? "bg-indigo-50" : ""
+                                    className={`flex items-center justify-between gap-3 px-3.5 py-2.5 ${
+                                      isMe ? "!bg-violet-100/70" : ""
                                     }`}
                                   >
                                     <div className="min-w-0">
                                       <p
-                                        className={`text-base ${
-                                          isMe ? "font-bold text-indigo-900" : "font-semibold text-slate-900"
+                                        className={`truncate text-[15px] ${
+                                          isMe ? "font-bold text-violet-900" : "font-medium text-slate-800"
                                         }`}
                                       >
                                         {a.memberName}
                                         {isMe && (
-                                          <span className="ml-2 rounded-full bg-indigo-600 px-2 py-0.5 align-middle text-xs font-bold text-white">
+                                          <span className="ml-2 rounded-full bg-violet-600 px-2 py-0.5 align-middle text-xs font-bold text-white">
                                             Você
                                           </span>
                                         )}
@@ -607,16 +627,16 @@ export function PublicSchedulesClient({
                                       {showSubstitutions &&
                                         a.isSubstitute &&
                                         a.substitutedMemberName && (
-                                          <p className="mt-0.5 text-sm text-amber-800">
+                                          <p className="mt-0.5 text-xs font-medium text-amber-700">
                                             Substituindo {a.substitutedMemberName}
                                           </p>
                                         )}
                                       {a.notes && !a.isSubstitute && (
-                                        <p className="mt-0.5 text-sm text-slate-500">{a.notes}</p>
+                                        <p className="mt-0.5 text-xs text-slate-500">{a.notes}</p>
                                       )}
                                     </div>
                                     {a.functionName && (
-                                      <span className="shrink-0 pt-0.5 text-right text-sm font-semibold text-indigo-800">
+                                      <span className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-violet-700 ring-1 ring-inset ring-violet-200">
                                         {a.functionName}
                                       </span>
                                     )}
@@ -625,85 +645,111 @@ export function PublicSchedulesClient({
                               })}
                             </ul>
                           )}
-                        </div>
+                        </section>
 
                         {/* Hinos */}
                         {showHymns && (
-                          <div>
-                            <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-700">
-                              <Music2 size={16} className="text-indigo-700" />
+                          <section>
+                            <h3 className="mb-2 flex items-center gap-2 text-xs font-bold tracking-wider text-slate-500 uppercase">
+                              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-violet-100 text-violet-700">
+                                <Music2 size={14} />
+                              </span>
                               Hinos
+                              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">
+                                {svc.hymns.length}
+                              </span>
                             </h3>
 
                             {svc.hymns.length === 0 ? (
-                              <p className="mt-2 text-sm text-slate-500">
+                              <p className="rounded-xl bg-slate-50 px-3 py-3 text-sm text-slate-500">
                                 Hinos ainda não definidos.
                               </p>
                             ) : (
-                              <ol className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200">
-                                {svc.hymns.map((h) => (
-                                  <li key={h.id} className="flex items-start gap-3 px-3 py-2.5">
-                                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-sm font-bold text-indigo-800">
-                                      {h.position}
-                                    </span>
-                                    <div className="min-w-0 flex-1">
-                                      <p className="text-base font-semibold text-slate-900">
-                                        {h.title}
-                                        {(() => {
-                                          const badge = getHymnCategoryBadge(h.category, h.musicStyle);
-                                          return badge ? (
-                                            <span className={`ml-2 inline-block rounded-full px-2 py-0.5 align-middle text-xs font-bold ${badge.className}`}>
+                              <ol className="zebra overflow-hidden rounded-xl ring-1 ring-slate-200/80">
+                                {svc.hymns.map((h) => {
+                                  const badge = getHymnCategoryBadge(h.category, h.musicStyle);
+                                  const cat = normalizeHymnCategory(h.category);
+                                  const parts = h.title.split(/\s+[-–|]\s+/);
+                                  const mainTitle = parts[0] ?? h.title;
+                                  const subtitle = parts.slice(1).join(" · ");
+                                  return (
+                                    <li key={h.id} className="relative flex items-center gap-3 py-3 pr-3 pl-4">
+                                      {cat && (
+                                        <span
+                                          className={`absolute inset-y-2 left-0 w-1 rounded-r-full ${CATEGORY_ACCENT[cat].bar}`}
+                                          aria-hidden
+                                        />
+                                      )}
+                                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 text-sm font-bold text-white shadow-sm shadow-violet-500/30">
+                                        {h.position}
+                                      </span>
+                                      <div className="min-w-0 flex-1" title={h.title}>
+                                        <p className="line-clamp-2 text-[15px] leading-snug font-semibold text-slate-900">
+                                          {mainTitle}
+                                        </p>
+                                        {subtitle && (
+                                          <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-slate-500">
+                                            {subtitle}
+                                          </p>
+                                        )}
+                                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                          {badge && cat && (
+                                            <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${badge.className}`}>
+                                              <span className={`h-1.5 w-1.5 rounded-full ${CATEGORY_ACCENT[cat].dot}`} />
                                               {badge.label}
                                             </span>
-                                          ) : null;
-                                        })()}
-                                      </p>
-                                      <p className="text-sm text-slate-600">
-                                        {h.hymnalNumber && <>Nº {h.hymnalNumber}</>}
-                                        {h.hymnalNumber && h.musicalKey && " · "}
-                                        {h.musicalKey && (
-                                          <>
-                                            Tom: <strong className="text-slate-900">{h.musicalKey}</strong>
-                                          </>
+                                          )}
+                                          {h.hymnalNumber && (
+                                            <span className="text-xs text-slate-500">Nº {h.hymnalNumber}</span>
+                                          )}
+                                          {h.musicalKey && (
+                                            <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-700">
+                                              Tom {h.musicalKey}
+                                            </span>
+                                          )}
+                                        </div>
+                                        {h.notes && (
+                                          <p className="mt-1 text-xs text-slate-500">{h.notes}</p>
                                         )}
-                                      </p>
-                                      {h.notes && (
-                                        <p className="text-sm text-slate-500">{h.notes}</p>
+                                      </div>
+                                      {h.linkUrl && (
+                                        <a
+                                          href={h.linkUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          aria-label={`Ouvir ${h.title}`}
+                                          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-bold text-violet-700 shadow-sm ring-1 ring-inset ring-violet-200 transition hover:bg-violet-600 hover:text-white hover:ring-violet-600"
+                                        >
+                                          <PlayCircle size={16} />
+                                          Ouvir
+                                        </a>
                                       )}
-                                    </div>
-                                    {h.linkUrl && (
-                                      <a
-                                        href={h.linkUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 text-sm font-semibold text-red-700 hover:bg-red-100"
-                                      >
-                                        <PlayCircle size={16} />
-                                        Ouvir
-                                      </a>
-                                    )}
-                                  </li>
-                                ))}
+                                    </li>
+                                  );
+                                })}
                               </ol>
                             )}
-                          </div>
+                          </section>
                         )}
                       </div>
 
                       {svc.notes && (
-                        <div className="mx-4 mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-950 sm:mx-5">
-                          <strong>Observação:</strong> {svc.notes}
+                        <div className="mx-4 mb-4 flex items-start gap-2.5 rounded-xl border border-amber-200/80 bg-amber-50/80 px-3.5 py-2.5 text-sm text-amber-950 sm:mx-5">
+                          <Megaphone size={16} className="mt-0.5 shrink-0 text-amber-600" />
+                          <span>
+                            <strong>Observação:</strong> {svc.notes}
+                          </span>
                         </div>
                       )}
 
-                      <div className="border-t border-slate-100 px-4 py-3 sm:px-5">
+                      <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-3 sm:px-5">
                         <button
                           type="button"
                           onClick={() => handleCopyWhatsApp(svc)}
-                          className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition sm:w-auto sm:px-4 ${
+                          className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold shadow-xs transition sm:w-auto sm:px-4 ${
                             isCopied
-                              ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                              : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                              ? "bg-emerald-500 text-white"
+                              : "bg-white text-slate-700 ring-1 ring-inset ring-slate-200 hover:text-emerald-700 hover:ring-emerald-300"
                           }`}
                         >
                           {isCopied ? (
