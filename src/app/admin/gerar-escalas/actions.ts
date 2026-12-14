@@ -120,7 +120,7 @@ export async function generateSchedulePreviewAction(params: {
       .not("member_id", "is", null),
     supabase
       .from("hymns")
-      .select("id, title, hymnal_number, musical_key")
+      .select("id, title, hymnal_number, musical_key, category")
       .eq("active", true)
       .order("title", { ascending: true })
   ]);
@@ -264,7 +264,8 @@ export async function generateSchedulePreviewAction(params: {
       id: h.id,
       title: h.title,
       hymnalNumber: h.hymnal_number,
-      musicalKey: h.musical_key
+      musicalKey: h.musical_key,
+      category: h.category
     }))
   });
 

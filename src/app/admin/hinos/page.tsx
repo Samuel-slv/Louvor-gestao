@@ -9,7 +9,7 @@ export default async function AdminHymnsPage() {
   const [hymnsRes, settingRes] = await Promise.all([
     supabase
       .from("hymns")
-      .select("id, title, hymnal_number, musical_key, category, notes, active")
+      .select("id, title, hymnal_number, musical_key, category, music_style, link_url, notes, active, service_hymns(count)")
       .order("title", { ascending: true }),
     supabase
       .from("system_settings")
@@ -30,6 +30,9 @@ export default async function AdminHymnsPage() {
     hymnalNumber: h.hymnal_number,
     musicalKey: h.musical_key,
     category: h.category,
+    musicStyle: h.music_style ?? null,
+    linkUrl: h.link_url ?? null,
+    usageCount: Array.isArray(h.service_hymns) ? Number((h.service_hymns[0] as { count?: number } | undefined)?.count ?? 0) : 0,
     notes: h.notes,
     active: h.active
   }));

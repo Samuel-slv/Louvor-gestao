@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { findAuthorizedEmail } from "@/config/emails-autorizados";
+import { isEmailAuthorized } from "@/lib/auth/authorized-emails";
 
 export type AuthActionState = {
   error?: string;
@@ -75,10 +75,11 @@ export async function loginAction(
     return { error: "Informe seu e-mail e sua senha." };
   }
 
-  const authorized = findAuthorizedEmail(email);
-  if (!authorized) {
+  const supabase = await createClient();
+
+  if (!(await isEmailAuthorized(supabase, email))) {
     return {
-      error: "Este e-mail não está na lista de e-mails autorizados do sistema."
+      error: "Este e-mail não está liberado. Peça para um administrador liberar o seu acesso."
     };
   }
 
@@ -89,7 +90,6 @@ export async function loginAction(
     };
   }
 
-  const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password
@@ -135,15 +135,15 @@ export async function registerAuthorizedAction(
     return { error: "Informe um endereço de e-mail válido." };
   }
 
-  const authorized = findAuthorizedEmail(email);
-  if (!authorized) {
+  const supabase = await createClient();
+
+  if (!(await isEmailAuthorized(supabase, email))) {
     return {
-      error:
-        "Acesso negado: este e-mail não está cadastrado no arquivo src/config/emails-autorizados.ts."
+      error: "Este e-mail não está liberado. Peça para um administrador liberar o seu acesso."
     };
   }
 
-  const fullName = fullNameInput || authorized.name || email.split("@")[0];
+  const fullName = fullNameInput || email.split("@")[0];
   if (fullName.length < 2) {
     return { error: "Informe seu nome completo." };
   }
@@ -156,7 +156,6 @@ export async function registerAuthorizedAction(
     return { error: "As senhas digitadas não coincidem." };
   }
 
-  const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -198,15 +197,15 @@ export async function requestPasswordResetAction(
     return { error: "Informe um e-mail válido." };
   }
 
-  const authorized = findAuthorizedEmail(email);
-  if (!authorized) {
+  const supabase = await createClient();
+
+  if (!(await isEmailAuthorized(supabase, email))) {
     return {
-      error: "Este e-mail não está na lista de e-mails autorizados do sistema."
+      error: "Este e-mail não está liberado. Peça para um administrador liberar o seu acesso."
     };
   }
 
   const origin = await getAppOrigin();
-  const supabase = await createClient();
 
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${origin}/auth/callback?next=/redefinir-senha`

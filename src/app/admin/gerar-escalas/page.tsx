@@ -2,6 +2,9 @@ import { requireStaff } from "@/lib/auth/server";
 import { createClient } from "@/lib/supabase/server";
 import { GenerateSchedulesClient } from "./GenerateSchedulesClient";
 
+// Gerar 6 meses grava muitos cultos de uma vez: dá mais tempo ao servidor da Vercel.
+export const maxDuration = 60;
+
 export default async function GenerateSchedulesPage() {
   const auth = await requireStaff("manage_schedules");
   const supabase = await createClient();

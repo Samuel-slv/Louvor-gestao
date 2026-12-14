@@ -5,3 +5,7 @@ out
 !.env.example
 .DS_Store
 npm-debug.log*
+
+# SQL com e-mails reais (não publicar)
+supabase/cadastro-seguro.sql
+supabase/emails-autorizados-banco.sql

@@ -78,7 +78,7 @@ export default async function ScheduleEditorPage({
       .order("name", { ascending: true }),
     supabase
       .from("hymns")
-      .select("id, title, hymnal_number, musical_key")
+      .select("id, title, hymnal_number, musical_key, category, music_style")
       .eq("active", true)
       .order("title", { ascending: true }),
     supabase
@@ -191,7 +191,9 @@ export default async function ScheduleEditorPage({
         id: h.id,
         title: h.title,
         hymnalNumber: h.hymnal_number ?? null,
-        musicalKey: h.musical_key ?? null
+        musicalKey: h.musical_key ?? null,
+        category: h.category ?? null,
+        musicStyle: h.music_style ?? null
       }))}
       canPublish={auth.can("publish_schedules")}
     />

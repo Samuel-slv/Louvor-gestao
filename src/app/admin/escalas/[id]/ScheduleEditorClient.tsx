@@ -39,6 +39,8 @@ import {
 } from "../actions";
 import { registerDirectSubstitutionAction } from "@/app/admin/substituicoes/actions";
 
+import { getHymnCategoryBadge } from "@/lib/hymns/categories";
+
 export type ServiceDetail = {
   id: string;
   serviceDate: string;
@@ -101,6 +103,8 @@ export type HymnChoice = {
   title: string;
   hymnalNumber: string | null;
   musicalKey: string | null;
+  category: string | null;
+  musicStyle: string | null;
 };
 
 export function ScheduleEditorClient({
@@ -739,6 +743,9 @@ export function ScheduleEditorClient({
                       {h.hymnalNumber ? `Nº ${h.hymnalNumber} - ` : ""}
                       {h.title}
                       {h.musicalKey ? ` (Tom: ${h.musicalKey})` : ""}
+                      {getHymnCategoryBadge(h.category, h.musicStyle)
+                        ? ` · ${getHymnCategoryBadge(h.category, h.musicStyle)?.label}`
+                        : ""}
                     </option>
                   ))}
                 </select>
@@ -842,6 +849,17 @@ export function ScheduleEditorClient({
                         ? `Nº ${h.hymnalNumberSnapshot} — `
                         : ""}
                       {h.titleSnapshot}
+                      {(() => {
+                        const cat = hymnsCatalog.find((c) => c.id === h.hymnId);
+                        const badge = cat
+                          ? getHymnCategoryBadge(cat.category, cat.musicStyle)
+                          : null;
+                        return badge ? (
+                          <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-bold ${badge.className}`}>
+                            {badge.label}
+                          </span>
+                        ) : null;
+                      })()}
                       {h.keySnapshot ? (
                         <span className="ml-2 rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
                           Tom: {h.keySnapshot}

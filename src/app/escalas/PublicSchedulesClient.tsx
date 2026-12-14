@@ -15,8 +15,10 @@ import {
   SlidersHorizontal,
   UserRound,
   X,
-  Home
+  Home,
+  PlayCircle
 } from "lucide-react";
+import { getHymnCategoryBadge } from "@/lib/hymns/categories";
 import {
   formatDateBR,
   getWeekdayNameFromIso,
@@ -40,6 +42,9 @@ export type PublicHymn = {
   hymnalNumber: string | null;
   musicalKey: string | null;
   notes: string | null;
+  category: string | null;
+  musicStyle: string | null;
+  linkUrl: string | null;
 };
 
 export type PublicServiceItem = {
@@ -644,6 +649,14 @@ export function PublicSchedulesClient({
                                     <div className="min-w-0 flex-1">
                                       <p className="text-base font-semibold text-slate-900">
                                         {h.title}
+                                        {(() => {
+                                          const badge = getHymnCategoryBadge(h.category, h.musicStyle);
+                                          return badge ? (
+                                            <span className={`ml-2 inline-block rounded-full px-2 py-0.5 align-middle text-xs font-bold ${badge.className}`}>
+                                              {badge.label}
+                                            </span>
+                                          ) : null;
+                                        })()}
                                       </p>
                                       <p className="text-sm text-slate-600">
                                         {h.hymnalNumber && <>Nº {h.hymnalNumber}</>}
@@ -658,6 +671,17 @@ export function PublicSchedulesClient({
                                         <p className="text-sm text-slate-500">{h.notes}</p>
                                       )}
                                     </div>
+                                    {h.linkUrl && (
+                                      <a
+                                        href={h.linkUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 text-sm font-semibold text-red-700 hover:bg-red-100"
+                                      >
+                                        <PlayCircle size={16} />
+                                        Ouvir
+                                      </a>
+                                    )}
                                   </li>
                                 ))}
                               </ol>

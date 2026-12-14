@@ -54,6 +54,7 @@ export type GeneratorHymn = {
   title: string;
   hymnalNumber: string | null;
   musicalKey: string | null;
+  category?: string | null;
 };
 
 export type PreviewAssignmentItem = {
@@ -171,6 +172,30 @@ export function buildSchedulePreview(params: {
   let randomBag: GeneratorGroup[] = [];
   let lastRandomGroupId: string | null = null;
   let hymnCursor = 0;
+  // Monta a fila de hinos: embaralha cada categoria e intercala
+  // (ex.: Pentecostal, Worship, Outro, Pentecostal...). Assim cada culto mistura
+  // as categorias e TODOS os hinos do repertório são usados antes de algum repetir.
+  const shuffle = <T,>(list: T[]): T[] => {
+    const copy = [...list];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  };
+  const buckets = new Map<string, GeneratorHymn[]>();
+  for (const hymn of hymnsCatalog) {
+    const key = (hymn.category ?? "").trim().toLowerCase() || "sem-categoria";
+    buckets.set(key, [...(buckets.get(key) ?? []), hymn]);
+  }
+  const queues = shuffle(Array.from(buckets.values())).map((b) => shuffle(b));
+  const shuffledHymns: GeneratorHymn[] = [];
+  while (queues.some((q) => q.length > 0)) {
+    for (const q of queues) {
+      const next = q.shift();
+      if (next) shuffledHymns.push(next);
+    }
+  }
 
   const previews: PreviewServiceDraft[] = [];
 
@@ -368,7 +393,7 @@ export function buildSchedulePreview(params: {
     if (suggestHymns && occ.defaultHymnCount > 0 && hymnsCatalog.length > 0) {
       const countToPick = Math.min(occ.defaultHymnCount, hymnsCatalog.length);
       for (let h = 0; h < countToPick; h++) {
-        const chosenHymn = hymnsCatalog[hymnCursor % hymnsCatalog.length];
+        const chosenHymn = shuffledHymns[hymnCursor % shuffledHymns.length];
         hymnCursor += 1;
         hymns.push({
           hymnId: chosenHymn.id,

@@ -91,7 +91,7 @@ export default async function HomePage() {
               />
             </div>
             <h2 className="mt-4 text-xl font-extrabold">
-              Painel da Liderança
+              Painel administrativo
             </h2>
             <p className="mt-1.5 text-sm leading-6 text-slate-300">
               Para líderes e responsáveis: cadastrar grupos, integrantes,

@@ -6,18 +6,22 @@
   --text-xs--line-height: 1.35rem;
 }
 
-:root { color-scheme: light; }
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body {
-  margin: 0;
-  background: #f5f6f8;
-  color: #172033;
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  -webkit-tap-highlight-color: transparent;
+/* Regras base dentro de @layer base: assim as classes do Tailwind
+   (text-white, text-sm etc.) conseguem passar por cima delas. */
+@layer base {
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: #f5f6f8;
+    color: #172033;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  a { color: inherit; text-decoration: none; }
+  button, input, select, textarea { font-family: inherit; }
 }
-a { color: inherit; text-decoration: none; }
-button, input, select, textarea { font: inherit; }
 
 /* Textos minúsculos (10px e 11px) ficam no mínimo com 12px para dar para ler */
 .text-\[10px\], .text-\[11px\] { font-size: 12px !important; }
@@ -32,6 +36,7 @@ button, input, select, textarea { font: inherit; }
 }
 
 /* Telas de toque: botões e campos mais fáceis de acertar com o dedo */
+@layer base {
 @media (pointer: coarse) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   select {
@@ -39,4 +44,5 @@ button, input, select, textarea { font: inherit; }
   }
   button { min-height: 38px; }
   input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; }
+}
 }

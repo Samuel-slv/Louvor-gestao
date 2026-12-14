@@ -71,9 +71,9 @@ export function GenerateSchedulesClient({
   canPublish: boolean;
   initialMonth: string;
 }) {
-  const initialDates = computePresetDates("month", initialMonth);
+  const initialDates = computePresetDates("semester", initialMonth);
 
-  const [preset, setPreset] = useState<PeriodPreset>("month");
+  const [preset, setPreset] = useState<PeriodPreset>("semester");
   const [selectedMonth, setSelectedMonth] = useState(initialMonth);
   const [startDate, setStartDate] = useState(initialDates.start);
   const [endDate, setEndDate] = useState(initialDates.end);
@@ -85,7 +85,7 @@ export function GenerateSchedulesClient({
   );
   const [allowCrossGroupLoan, setAllowCrossGroupLoan] = useState(defaultAllowLoan);
   const [preventTimeConflicts, setPreventTimeConflicts] = useState(defaultPreventConflicts);
-  const [suggestHymns, setSuggestHymns] = useState(false);
+  const [suggestHymns, setSuggestHymns] = useState(true);
 
   const [previews, setPreviews] = useState<PreviewServiceDraft[]>([]);
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
@@ -469,7 +469,7 @@ export function GenerateSchedulesClient({
                   className="accent-indigo-700"
                 />
                 <span>
-                  Preencher sugestão inicial de hinos do catálogo
+                  Escolher os hinos automaticamente (dá para trocar depois em cada culto)
                 </span>
               </label>
             </div>

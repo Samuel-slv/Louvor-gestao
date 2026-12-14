@@ -20,7 +20,7 @@ export default async function PublicSchedulesPage() {
       supabase
         .from("services")
         .select(
-          "id, service_date, starts_at, title, group_id, status, notes, cancellation_reason, worship_groups(name), service_assignments(id, member_id, assignment_label, is_substitute, status, notes, members!service_assignments_member_id_fkey(full_name), substituted:members!service_assignments_substituted_member_id_fkey(full_name), functions(name)), service_hymns(id, position, title_snapshot, hymnal_number_snapshot, key_snapshot, notes)"
+          "id, service_date, starts_at, title, group_id, status, notes, cancellation_reason, worship_groups(name), service_assignments(id, member_id, assignment_label, is_substitute, status, notes, members!service_assignments_member_id_fkey(full_name), substituted:members!service_assignments_substituted_member_id_fkey(full_name), functions(name)), service_hymns(id, position, title_snapshot, hymnal_number_snapshot, key_snapshot, notes, hymns(category, music_style, link_url))"
         )
         .in("status", ["published", "cancelled"])
         .gte("service_date", todayIso)
@@ -29,7 +29,7 @@ export default async function PublicSchedulesPage() {
       supabase
         .from("services")
         .select(
-          "id, service_date, starts_at, title, group_id, status, notes, cancellation_reason, worship_groups(name), service_assignments(id, member_id, assignment_label, is_substitute, status, notes, members!service_assignments_member_id_fkey(full_name), substituted:members!service_assignments_substituted_member_id_fkey(full_name), functions(name)), service_hymns(id, position, title_snapshot, hymnal_number_snapshot, key_snapshot, notes)"
+          "id, service_date, starts_at, title, group_id, status, notes, cancellation_reason, worship_groups(name), service_assignments(id, member_id, assignment_label, is_substitute, status, notes, members!service_assignments_member_id_fkey(full_name), substituted:members!service_assignments_substituted_member_id_fkey(full_name), functions(name)), service_hymns(id, position, title_snapshot, hymnal_number_snapshot, key_snapshot, notes, hymns(category, music_style, link_url))"
         )
         .eq("status", "published")
         .lt("service_date", todayIso)
@@ -94,7 +94,13 @@ export default async function PublicSchedulesPage() {
       : [];
 
     const hymns = rawHymns
-      .map((h) => ({
+      .map((h) => {
+        const catRaw = h.hymns;
+        const cat = (Array.isArray(catRaw) ? catRaw[0] : catRaw) as
+          | { category?: string | null; music_style?: string | null; link_url?: string | null }
+          | null
+          | undefined;
+        return {
         id: String(h.id),
         position: Number(h.position ?? 0),
         title: String(h.title_snapshot ?? "Hino"),
@@ -102,8 +108,12 @@ export default async function PublicSchedulesPage() {
           ? String(h.hymnal_number_snapshot)
           : null,
         musicalKey: h.key_snapshot ? String(h.key_snapshot) : null,
-        notes: h.notes ? String(h.notes) : null
-      }))
+        notes: h.notes ? String(h.notes) : null,
+        category: cat?.category ?? null,
+        musicStyle: cat?.music_style ?? null,
+        linkUrl: cat?.link_url ?? null
+        };
+      })
       .sort((a, b) => a.position - b.position);
 
     return {
@@ -121,6 +131,15 @@ export default async function PublicSchedulesPage() {
       assignments,
       hymns
     };
+  }
+
+  for (const [nome, res] of [
+    ["próximos cultos", upcomingRes],
+    ["cultos anteriores", pastRes]
+  ] as const) {
+    if (res.error) {
+      console.error(`[escalas] Erro ao buscar ${nome}:`, res.error.message);
+    }
   }
 
   const upcomingServices = (upcomingRes.data ?? []).map((r) =>
